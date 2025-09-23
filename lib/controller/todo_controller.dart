@@ -1,37 +1,33 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_todo/model/todo_model.dart';
-import 'package:uuid/uuid.dart';
+import 'package:flutter_todo/service/database_helper.dart';
 
 class TodoController extends ChangeNotifier {
-  final List<TodoModel> _todos = [];
+  List<TodoModel> _todos = [];
   List<TodoModel> get todos => _todos;
 
-  final Uuid _uuid = const Uuid();
-
-  void addTodo(String title, DateTime? reminder) {
-    _todos.add(
-      TodoModel(title: title, uuid: _uuid.v4(), reminder: reminder),
-    );
+  Future<void> loadTodos() async {
+    _todos = await DatabaseHelper.instance.getTodos();
     notifyListeners();
   }
 
-  void editTodoAt(int index, String newTodo) {
-    _todos[index] = TodoModel(
-      title: newTodo,
-      uuid: _todos[index].uuid,
-      isDone: _todos[index].isDone,
-      reminder: _todos[index].reminder,
-    );
-    notifyListeners();
+  Future<void> addTodo(TodoModel todo) async {
+    await DatabaseHelper.instance.insertTodo(todo);
+    await loadTodos();
   }
 
-  void toggleTodoAt(int index) {
+  Future<void> updateTodoAt(TodoModel todo) async {
+    await DatabaseHelper.instance.updateTodo(todo);
+    await loadTodos();
+  }
+
+  Future<void> toggleTodoAt(int index) async {
     _todos[index].isDone = !_todos[index].isDone;
-    notifyListeners();
+    await updateTodoAt(_todos[index]);
   }
 
-  void removeTodoAt(int index) {
-    _todos.removeAt(index);
-    notifyListeners();
+  Future<void> removeTodoAt(int index) async {
+    await DatabaseHelper.instance.deleteTodo(_todos[index].id!);
+    await loadTodos();
   }
 }

@@ -1,0 +1,153 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_todo/controller/todo_controller.dart';
+import 'package:flutter_todo/widgets/datetime_widget.dart';
+import 'package:provider/provider.dart';
+
+class TodoScreen extends StatefulWidget {
+  const TodoScreen({super.key});
+
+  @override
+  State<TodoScreen> createState() => _TodoScreenState();
+}
+
+class _TodoScreenState extends State<TodoScreen> {
+  @override
+  Widget build(BuildContext context) {
+    final controller = Provider.of<TodoController>(context);
+    return Scaffold(
+      appBar: AppBar(title: const Text("Todo List")),
+      body: ListView.builder(
+        itemCount: controller.todos.length,
+        itemBuilder: (context, index) {
+          final todo = controller.todos[index];
+          return ListTile(
+            title: Row(
+              spacing: 30,
+              children: [
+                Text(
+                  todo.title,
+                  style: TextStyle(
+                    decoration: todo.isDone ? TextDecoration.lineThrough : null,
+                  ),
+                ),
+
+                Text(
+                  todo.reminder != null
+                      ? '🗓️ ${todo.reminder!.day}.${todo.reminder!.month}.${todo.reminder!.year} - ⏰ ${todo.reminder!.hour}:${todo.reminder!.minute.toString().padLeft(2, '0')}'
+                      : ' Sem lembrete',
+                  style: TextStyle(
+                    color: todo.reminder != null ? Colors.black : Colors.grey,
+                    fontSize: 12,
+                  ),
+                ),
+              ],
+            ),
+            leading: Checkbox(
+              value: todo.isDone,
+              onChanged: (_) => controller.toggleTodoAt(index),
+            ),
+            trailing: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                IconButton(
+                  icon: const Icon(
+                    Icons.edit,
+                    color: Colors.blueAccent,
+                  ),
+                  onPressed: () => _showEditDialog(context, controller, index),
+                ),
+                IconButton(
+                  icon: const Icon(Icons.delete, color: Colors.red),
+                  onPressed: () => controller.removeTodoAt(index),
+                ),
+              ],
+            ),
+          );
+        },
+      ),
+      floatingActionButton: FloatingActionButton(
+        onPressed: () => _showAddDialog(context, controller),
+        child: const Icon(Icons.add),
+      ),
+    );
+  }
+
+  void _showEditDialog(
+    BuildContext context,
+    TodoController controller,
+    int index,
+  ) {
+    final TextEditingController textController = TextEditingController(
+      text: controller.todos[index].title,
+    );
+    DateTime? selectedReminder = controller.todos[index].reminder;
+
+    showDialog(
+      context: context,
+      builder: (_) => AlertDialog(
+        title: const Text("Editar Tarefa"),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            TextField(controller: textController, autofocus: true),
+            const SizedBox(height: 10),
+            DateTimePickerWidget(
+              initialDateTime: selectedReminder,
+              onDateTimeChanged: (dateTime) => selectedReminder = dateTime,
+            ),
+          ],
+        ),
+        actions: [
+          TextButton(
+            onPressed: () {
+              if (textController.text.isNotEmpty) {
+                controller.editTodoAt(index, textController.text);
+                // Atualiza o reminder
+                controller.todos[index].reminder = selectedReminder;
+              }
+              Navigator.pop(context);
+            },
+            child: const Text("Salvar"),
+          ),
+        ],
+      ),
+    );
+  }
+
+  void _showAddDialog(BuildContext context, TodoController controller) {
+    final TextEditingController textController = TextEditingController();
+    DateTime? selectedReminder;
+
+    showDialog(
+      context: context,
+      builder: (_) => AlertDialog(
+        title: const Text("Nova Tarefa"),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            TextField(
+              controller: textController,
+              autofocus: true,
+              decoration: const InputDecoration(labelText: "Título"),
+            ),
+            const SizedBox(height: 10),
+            DateTimePickerWidget(
+              onDateTimeChanged: (dateTime) => selectedReminder = dateTime,
+            ),
+          ],
+        ),
+        actions: [
+          TextButton(
+            onPressed: () {
+              if (textController.text.isNotEmpty) {
+                controller.addTodo(textController.text, selectedReminder);
+              }
+              Navigator.pop(context);
+            },
+            child: const Text("Adicionar"),
+          ),
+        ],
+      ),
+    );
+  }
+}

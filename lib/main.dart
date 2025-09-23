@@ -3,7 +3,11 @@ import 'package:flutter_todo/controller/todo_controller.dart';
 import 'package:flutter_todo/material_app.dart';
 import 'package:provider/provider.dart';
 
-void main() {
+void main() async {
+  WidgetsFlutterBinding.ensureInitialized();
+  final controller = TodoController();
+  await controller.loadTodos();
+
   runApp(
     ChangeNotifierProvider(
       create: (_) => TodoController(),

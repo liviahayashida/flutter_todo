@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_todo/controller/todo_controller.dart';
+import 'package:flutter_todo/model/todo_model.dart';
 import 'package:flutter_todo/widgets/datetime_widget.dart';
 import 'package:provider/provider.dart';
 
@@ -12,6 +13,14 @@ class TodoScreen extends StatefulWidget {
 
 class _TodoScreenState extends State<TodoScreen> {
   @override
+  initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      Provider.of<TodoController>(context, listen: false).loadTodos();
+    });
+  }
+
+  @override
   Widget build(BuildContext context) {
     final controller = Provider.of<TodoController>(context);
     return Scaffold(
@@ -21,20 +30,21 @@ class _TodoScreenState extends State<TodoScreen> {
         itemBuilder: (context, index) {
           final todo = controller.todos[index];
           return ListTile(
-            title: Row(
-              spacing: 30,
+            title: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
                   todo.title,
                   style: TextStyle(
                     decoration: todo.isDone ? TextDecoration.lineThrough : null,
+                    fontSize: 16,
                   ),
                 ),
-
+                const SizedBox(height: 4),
                 Text(
                   todo.reminder != null
                       ? '🗓️ ${todo.reminder!.day}.${todo.reminder!.month}.${todo.reminder!.year} - ⏰ ${todo.reminder!.hour}:${todo.reminder!.minute.toString().padLeft(2, '0')}'
-                      : ' Sem lembrete',
+                      : 'Sem lembrete',
                   style: TextStyle(
                     color: todo.reminder != null ? Colors.black : Colors.grey,
                     fontSize: 12,
@@ -50,10 +60,7 @@ class _TodoScreenState extends State<TodoScreen> {
               mainAxisSize: MainAxisSize.min,
               children: [
                 IconButton(
-                  icon: const Icon(
-                    Icons.edit,
-                    color: Colors.blueAccent,
-                  ),
+                  icon: const Icon(Icons.edit, color: Colors.blueAccent),
                   onPressed: () => _showEditDialog(context, controller, index),
                 ),
                 IconButton(
@@ -77,7 +84,7 @@ class _TodoScreenState extends State<TodoScreen> {
     TodoController controller,
     int index,
   ) {
-    final TextEditingController textController = TextEditingController(
+    final textController = TextEditingController(
       text: controller.todos[index].title,
     );
     DateTime? selectedReminder = controller.todos[index].reminder;
@@ -100,11 +107,12 @@ class _TodoScreenState extends State<TodoScreen> {
         actions: [
           TextButton(
             onPressed: () {
-              if (textController.text.isNotEmpty) {
-                controller.editTodoAt(index, textController.text);
-                // Atualiza o reminder
-                controller.todos[index].reminder = selectedReminder;
-              }
+              final updated = controller.todos[index].copyWith(
+                title: textController.text,
+                reminder: selectedReminder,
+              );
+              controller.updateTodoAt(updated);
+
               Navigator.pop(context);
             },
             child: const Text("Salvar"),
@@ -115,7 +123,7 @@ class _TodoScreenState extends State<TodoScreen> {
   }
 
   void _showAddDialog(BuildContext context, TodoController controller) {
-    final TextEditingController textController = TextEditingController();
+    final textController = TextEditingController();
     DateTime? selectedReminder;
 
     showDialog(
@@ -140,7 +148,12 @@ class _TodoScreenState extends State<TodoScreen> {
           TextButton(
             onPressed: () {
               if (textController.text.isNotEmpty) {
-                controller.addTodo(textController.text, selectedReminder);
+                final novoTodo = TodoModel(
+                  title: textController.text,
+                  reminder: selectedReminder,
+                  isDone: false,
+                );
+                controller.addTodo(novoTodo);
               }
               Navigator.pop(context);
             },

@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_todo/controller/todo_controller.dart';
 import 'package:flutter_todo/model/todo_model.dart';
+import 'package:flutter_todo/service/notification_service.dart';
 import 'package:flutter_todo/widgets/datetime_widget.dart';
 import 'package:provider/provider.dart';
 
@@ -24,7 +25,16 @@ class _TodoScreenState extends State<TodoScreen> {
   Widget build(BuildContext context) {
     final controller = Provider.of<TodoController>(context);
     return Scaffold(
-      appBar: AppBar(title: const Text("Todo List")),
+      appBar: AppBar(
+        title: const Text("Todo List"),
+        actions: [
+          IconButton(
+            icon: const Icon(Icons.notifications_active),
+            onPressed: () => _testNotification(),
+            tooltip: 'Testar Notificação',
+          ),
+        ],
+      ),
       body: ListView.builder(
         itemCount: controller.todos.length,
         itemBuilder: (context, index) {
@@ -162,5 +172,22 @@ class _TodoScreenState extends State<TodoScreen> {
         ],
       ),
     );
+  }
+
+  void _testNotification() async {
+    await NotificationService().showImmediateNotification(
+      id: 999,
+      title: 'Teste de Notificação',
+      body: 'Esta é uma notificação de teste do seu app Todo!',
+    );
+    
+    if (mounted) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Notificação de teste enviada!'),
+          duration: Duration(seconds: 2),
+        ),
+      );
+    }
   }
 }

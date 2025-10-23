@@ -39,45 +39,68 @@ class _TodoScreenState extends State<TodoScreen> {
         itemCount: controller.todos.length,
         itemBuilder: (context, index) {
           final todo = controller.todos[index];
-          return ListTile(
-            title: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  todo.title,
-                  style: TextStyle(
-                    decoration: todo.isDone ? TextDecoration.lineThrough : null,
-                    fontSize: 16,
-                  ),
+          return Padding(
+            padding: const EdgeInsets.all(8.0),
+            child: Card(
+              elevation: 3,
+              child: ListTile(
+                title: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      todo.title,
+                      style: TextStyle(
+                        decoration: todo.isDone
+                            ? TextDecoration.lineThrough
+                            : null,
+                        fontSize: 16,
+                      ),
+                    ),
+                    todo.description != null && todo.description!.isNotEmpty
+                        ? Text(
+                            todo.description!,
+                            style: TextStyle(
+                              decoration: todo.isDone
+                                  ? TextDecoration.lineThrough
+                                  : null,
+                              fontSize: 16,
+                            ),
+                          )
+                        : const SizedBox.shrink(),
+
+                    const SizedBox(height: 4),
+                    Text(
+                      todo.reminder != null
+                          ? '🗓️ ${todo.reminder!.day}.${todo.reminder!.month}.${todo.reminder!.year} - ⏰ ${todo.reminder!.hour}:${todo.reminder!.minute.toString().padLeft(2, '0')}'
+                          : 'Sem lembrete',
+                      style: TextStyle(
+                        color: todo.reminder != null
+                            ? Colors.black
+                            : Colors.grey,
+                        fontSize: 12,
+                      ),
+                    ),
+                  ],
                 ),
-                const SizedBox(height: 4),
-                Text(
-                  todo.reminder != null
-                      ? '🗓️ ${todo.reminder!.day}.${todo.reminder!.month}.${todo.reminder!.year} - ⏰ ${todo.reminder!.hour}:${todo.reminder!.minute.toString().padLeft(2, '0')}'
-                      : 'Sem lembrete',
-                  style: TextStyle(
-                    color: todo.reminder != null ? Colors.black : Colors.grey,
-                    fontSize: 12,
-                  ),
+                leading: Checkbox(
+                  value: todo.isDone,
+                  onChanged: (_) => controller.toggleTodoAt(index),
                 ),
-              ],
-            ),
-            leading: Checkbox(
-              value: todo.isDone,
-              onChanged: (_) => controller.toggleTodoAt(index),
-            ),
-            trailing: Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                IconButton(
-                  icon: const Icon(Icons.edit, color: Colors.blueAccent),
-                  onPressed: () => _showEditDialog(context, controller, index),
+                trailing: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    IconButton(
+                      icon: const Icon(Icons.edit, color: Colors.blueAccent),
+                      onPressed: () =>
+                          _showEditDialog(context, controller, index),
+                    ),
+                    IconButton(
+                      icon: const Icon(Icons.delete, color: Colors.red),
+                      onPressed: () => controller.removeTodoAt(index),
+                    ),
+                  ],
                 ),
-                IconButton(
-                  icon: const Icon(Icons.delete, color: Colors.red),
-                  onPressed: () => controller.removeTodoAt(index),
-                ),
-              ],
+              ),
             ),
           );
         },
@@ -94,8 +117,12 @@ class _TodoScreenState extends State<TodoScreen> {
     TodoController controller,
     int index,
   ) {
-    final textController = TextEditingController(
+    final textTitleController = TextEditingController(
       text: controller.todos[index].title,
+    );
+
+    final textDescriptionController = TextEditingController(
+      text: controller.todos[index].description,
     );
     DateTime? selectedReminder = controller.todos[index].reminder;
 
@@ -106,7 +133,12 @@ class _TodoScreenState extends State<TodoScreen> {
         content: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            TextField(controller: textController, autofocus: true),
+            TextField(controller: textTitleController, autofocus: true),
+            TextField(
+              controller: textDescriptionController,
+              autofocus: true,
+              decoration: const InputDecoration(labelText: "Descrição"),
+            ),
             const SizedBox(height: 10),
             DateTimePickerWidget(
               initialDateTime: selectedReminder,
@@ -118,8 +150,9 @@ class _TodoScreenState extends State<TodoScreen> {
           TextButton(
             onPressed: () {
               final updated = controller.todos[index].copyWith(
-                title: textController.text,
+                title: textTitleController.text,
                 reminder: selectedReminder,
+                description: textDescriptionController.text,
               );
               controller.updateTodoAt(updated);
 
@@ -133,7 +166,8 @@ class _TodoScreenState extends State<TodoScreen> {
   }
 
   void _showAddDialog(BuildContext context, TodoController controller) {
-    final textController = TextEditingController();
+    final textTitleController = TextEditingController();
+    final textDescriptionController = TextEditingController();
     DateTime? selectedReminder;
 
     showDialog(
@@ -144,9 +178,14 @@ class _TodoScreenState extends State<TodoScreen> {
           mainAxisSize: MainAxisSize.min,
           children: [
             TextField(
-              controller: textController,
+              controller: textTitleController,
               autofocus: true,
               decoration: const InputDecoration(labelText: "Título"),
+            ),
+            TextField(
+              controller: textDescriptionController,
+              autofocus: true,
+              decoration: const InputDecoration(labelText: "Descrição"),
             ),
             const SizedBox(height: 10),
             DateTimePickerWidget(
@@ -157,9 +196,10 @@ class _TodoScreenState extends State<TodoScreen> {
         actions: [
           TextButton(
             onPressed: () {
-              if (textController.text.isNotEmpty) {
+              if (textTitleController.text.isNotEmpty) {
                 final novoTodo = TodoModel(
-                  title: textController.text,
+                  title: textTitleController.text,
+                  description: textDescriptionController.text,
                   reminder: selectedReminder,
                   isDone: false,
                 );
@@ -180,7 +220,7 @@ class _TodoScreenState extends State<TodoScreen> {
       title: 'Teste de Notificação',
       body: 'Esta é uma notificação de teste do seu app Todo!',
     );
-    
+
     if (mounted) {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(

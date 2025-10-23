@@ -16,12 +16,15 @@ class TodoController extends ChangeNotifier {
   Future<void> addTodo(TodoModel todo) async {
     await DatabaseHelper.instance.insertTodo(todo);
     await loadTodos();
-    
+
     // Agendar notificação se houver reminder
     // Buscar o todo recém-criado para obter o ID
     if (todo.reminder != null) {
       final createdTodo = _todos.lastWhere(
-        (t) => t.title == todo.title && t.reminder == todo.reminder,
+        (t) =>
+            t.title == todo.title &&
+            t.reminder == todo.reminder &&
+            t.description == todo.description,
       );
       if (createdTodo.id != null) {
         await _scheduleNotificationForTodo(createdTodo);
@@ -34,10 +37,10 @@ class TodoController extends ChangeNotifier {
     if (todo.id != null) {
       await _notificationService.cancelNotification(todo.id!);
     }
-    
+
     await DatabaseHelper.instance.updateTodo(todo);
     await loadTodos();
-    
+
     // Agendar nova notificação se houver reminder e não estiver concluído
     if (todo.reminder != null && todo.id != null && !todo.isDone) {
       await _scheduleNotificationForTodo(todo);
@@ -51,17 +54,17 @@ class TodoController extends ChangeNotifier {
 
   Future<void> removeTodoAt(int index) async {
     final todoId = _todos[index].id!;
-    
+
     // Cancelar notificação antes de remover
     await _notificationService.cancelNotification(todoId);
-    
+
     await DatabaseHelper.instance.deleteTodo(todoId);
     await loadTodos();
   }
 
   Future<void> _scheduleNotificationForTodo(TodoModel todo) async {
     if (todo.reminder == null || todo.id == null) return;
-    
+
     await _notificationService.scheduleNotification(
       id: todo.id!,
       title: 'Lembrete de Tarefa',

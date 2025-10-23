@@ -32,6 +32,7 @@ class SQLiteTodoRepository implements TodoRepository {
       CREATE TABLE todos (
         id INTEGER PRIMARY KEY AUTOINCREMENT,
         title TEXT NOT NULL,
+        description TEXT,
         isDone INTEGER NOT NULL,
         reminder TEXT
       )

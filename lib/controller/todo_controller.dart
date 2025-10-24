@@ -1,20 +1,22 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_todo/model/todo_model.dart';
-import 'package:flutter_todo/service/database_helper.dart';
+import 'package:flutter_todo/repository/todo_repository.dart';
+import 'package:flutter_todo/repository/todo_repository_factory.dart';
 import 'package:flutter_todo/service/notification_service.dart';
 
 class TodoController extends ChangeNotifier {
   List<TodoModel> _todos = [];
   List<TodoModel> get todos => _todos;
+  final TodoRepository _repository = TodoRepositoryFactory.create();
   final NotificationService _notificationService = NotificationService();
 
   Future<void> loadTodos() async {
-    _todos = await DatabaseHelper.instance.getTodos();
+    _todos = await _repository.getTodos();
     notifyListeners();
   }
 
   Future<void> addTodo(TodoModel todo) async {
-    await DatabaseHelper.instance.insertTodo(todo);
+    await _repository.insertTodo(todo);
     await loadTodos();
 
     // Agendar notificação se houver reminder
@@ -38,7 +40,7 @@ class TodoController extends ChangeNotifier {
       await _notificationService.cancelNotification(todo.id!);
     }
 
-    await DatabaseHelper.instance.updateTodo(todo);
+    await _repository.updateTodo(todo);
     await loadTodos();
 
     // Agendar nova notificação se houver reminder e não estiver concluído
@@ -58,7 +60,7 @@ class TodoController extends ChangeNotifier {
     // Cancelar notificação antes de remover
     await _notificationService.cancelNotification(todoId);
 
-    await DatabaseHelper.instance.deleteTodo(todoId);
+    await _repository.deleteTodo(todoId);
     await loadTodos();
   }
 
